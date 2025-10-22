@@ -1,0 +1,7 @@
+export MYSQL_HOST="artemdb.mysql.database.azure.com"
+export MYSQL_USER="artem"
+export MYSQL_PASSWORD="Mafia_404"
+export MYSQL_DB="lab4"
+export MYSQL_PORT="3306"
+export MYSQL_SSL="1"
+export PORT="8080"

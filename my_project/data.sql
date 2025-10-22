@@ -250,7 +250,7 @@ END $$
 DELIMITER ;
 
 INSERT INTO BranchReview (branch_code, review_text)
-VALUES ('B000', 'Excellent service!');
+VALUES ('B001', 'Excellent service!');
 DROP TRIGGER IF EXISTS BeforeInsertBranchReview;
 SELECT * FROM BranchReview;
 
