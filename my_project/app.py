@@ -2,44 +2,49 @@ import os
 from flask import Flask, request, jsonify
 from flask_mysqldb import MySQL
 from flasgger import Swagger
-from my_project.auth.route import user_bp, select_bp, api_bp, branch_bp
+
+try:
+    from my_project.auth.route import user_bp, select_bp, api_bp, branch_bp
+except Exception:
+    user_bp = select_bp = api_bp = branch_bp = None
 
 app = Flask(__name__)
 Swagger(app)
-app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 
-# MySQL конфігурація через ENV
+# MySQL config 
 app.config['MYSQL_HOST'] = os.getenv('MYSQL_HOST', 'localhost')
 app.config['MYSQL_USER'] = os.getenv('MYSQL_USER', 'root')
 app.config['MYSQL_PASSWORD'] = os.getenv('MYSQL_PASSWORD', 'root')
-app.config['MYSQL_DB'] = os.getenv('MYSQL_DB', 'lab4')
+app.config['MYSQL_DB'] = os.getenv('MYSQL_DB', 'appdb')   # <–– дефолт на appdb
 app.config['MYSQL_PORT'] = int(os.getenv('MYSQL_PORT', 3306))
-app.config['MYSQL_SSL_DISABLED'] = True  # вимикаємо SSL для localhost
+app.config['MYSQL_SSL_DISABLED'] = True
+app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 
 mysql = MySQL(app)
 
-# Реєструємо всі блюпрінти
-app.register_blueprint(branch_bp)
-app.register_blueprint(user_bp)
-app.register_blueprint(select_bp)
-app.register_blueprint(api_bp)
+# Optional blueprints
+for bp in (branch_bp, select_bp):
+    if bp:
+        app.register_blueprint(bp)
 
-
-# Тестовий маршрут
+# Root
 @app.route("/")
 def root():
-    return "Flask API працює. (/apidocs & /health/db)"
+    return " Flask API працює. /apidocs & /health/db"
 
-
-# Перевірка з’єднання з БД
+# Healthcheck DB
 @app.route("/health/db")
 def health_db():
     """
     DB health check
     ---
+    tags:
+      - health
     responses:
       200:
         description: Database reachable
+      500:
+        description: Database error
     """
     try:
         cur = mysql.connection.cursor()
@@ -50,15 +55,17 @@ def health_db():
         return jsonify({"db": "error", "detail": str(e)}), 500
 
 
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8080, debug=True)
+# =============================
+#   USERS CRUD (таблиця `User`)
+# =============================
 
 @app.get("/api/users")
 def users_list():
     """
     List users
     ---
-    tags: [users]
+    tags:
+      - users
     responses:
       200:
         description: List of users
@@ -66,7 +73,9 @@ def users_list():
     cur = mysql.connection.cursor()
     cur.execute("""
         SELECT id AS user_id, full_name, phone_number, email, user_type
-        FROM `User` ORDER BY id LIMIT 200
+        FROM `User`
+        ORDER BY id
+        LIMIT 200
     """)
     rows = cur.fetchall()
     cur.close()
@@ -74,24 +83,30 @@ def users_list():
 
 
 @app.get("/api/users/<int:user_id>")
-def users_get(user_id):
+def users_get(user_id: int):
     """
     Get user by id
     ---
-    tags: [users]
+    tags:
+      - users
     parameters:
       - in: path
         name: user_id
-        schema: {type: integer}
+        schema:
+          type: integer
         required: true
+        description: ID користувача
     responses:
-      200: {description: User}
-      404: {description: Not found}
+      200:
+        description: User
+      404:
+        description: Not found
     """
     cur = mysql.connection.cursor()
     cur.execute("""
         SELECT id AS user_id, full_name, phone_number, email, user_type
-        FROM `User` WHERE id=%s
+        FROM `User`
+        WHERE id=%s
     """, (user_id,))
     row = cur.fetchone()
     cur.close()
@@ -105,27 +120,48 @@ def users_create():
     """
     Create user
     ---
-    tags: [users]
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              full_name: {type: string}
-              phone_number: {type: string}
-              email: {type: string}
-              user_type: {type: string, enum: [sender, receiver]}
-            required: [full_name, phone_number, email, user_type]
+    tags:
+      - users
+    consumes:
+      - application/json
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required:
+            - full_name
+            - phone_number
+            - email
+            - user_type
+          properties:
+            full_name:
+              type: string
+              example: "Artem Tsitsimirskyi"
+            phone_number:
+              type: string
+              example: "0679914567"
+            email:
+              type: string
+              example: "artemnulp@example.com"
+            user_type:
+              type: string
+              enum:
+                - sender
+                - receiver
+              example: "sender"
     responses:
-      201: {description: Created}
-      400: {description: Bad request}
+      201:
+        description: Created
+      400:
+        description: Bad request
     """
     data = request.get_json(silent=True) or {}
     required = ["full_name", "phone_number", "email", "user_type"]
-    if not all(data.get(k) for k in required):
-        return jsonify({"error": "missing fields"}), 400
+    missing = [k for k in required if not data.get(k)]
+    if missing:
+        return jsonify({"error": f"Missing fields: {', '.join(missing)}"}), 400
 
     cur = mysql.connection.cursor()
     cur.execute("""
@@ -139,41 +175,53 @@ def users_create():
 
 
 @app.put("/api/users/<int:user_id>")
-def users_update(user_id):
+def users_update(user_id: int):
     """
     Update user
     ---
-    tags: [users]
+    tags:
+      - users
+    consumes:
+      - application/json
     parameters:
       - in: path
         name: user_id
-        schema: {type: integer}
+        schema:
+          type: integer
         required: true
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              full_name: {type: string}
-              phone_number: {type: string}
-              email: {type: string}
-              user_type: {type: string, enum: [sender, receiver]}
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          properties:
+            full_name:
+              type: string
+              example: "Artem Tsitsimirskiy"
+            phone_number:
+              type: string
+              example: "0679914567"
+            email:
+              type: string
+              example: "artemnulp@example.com"
+            user_type:
+              type: string
+              enum: [sender, receiver]
+              example: "sender"
     responses:
-      200: {description: Updated}
-      404: {description: Not found}
+      200:
+        description: Updated
+      404:
+        description: Not found
     """
     data = request.get_json(silent=True) or {}
 
     cur = mysql.connection.cursor()
-    # перевіримо існування
     cur.execute("SELECT 1 FROM `User` WHERE id=%s", (user_id,))
     if not cur.fetchone():
         cur.close()
         return jsonify({"error": "not found"}), 404
 
-    # часткове оновлення (залишаємо попередні значення, якщо поле не передали)
     cur.execute("""
         UPDATE `User`
         SET full_name = COALESCE(%s, full_name),
@@ -194,19 +242,23 @@ def users_update(user_id):
 
 
 @app.delete("/api/users/<int:user_id>")
-def users_delete(user_id):
+def users_delete(user_id: int):
     """
     Delete user
     ---
-    tags: [users]
+    tags:
+      - users
     parameters:
       - in: path
         name: user_id
-        schema: {type: integer}
+        schema:
+          type: integer
         required: true
     responses:
-      200: {description: Deleted}
-      404: {description: Not found}
+      200:
+        description: Deleted
+      404:
+        description: Not found
     """
     cur = mysql.connection.cursor()
     cur.execute("DELETE FROM `User` WHERE id=%s", (user_id,))
@@ -216,3 +268,10 @@ def users_delete(user_id):
     if affected == 0:
         return jsonify({"error": "not found"}), 404
     return jsonify({"status": "deleted", "user_id": user_id}), 200
+
+
+# --- entrypoint ---
+if __name__ == "__main__":
+    # для локального запуску на ВМ
+    app.run(host="0.0.0.0", port=8080, debug=True)
+
