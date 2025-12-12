@@ -1,0 +1,18 @@
+○ app5lab.service - app5lab (gunicorn)
+     Loaded: loaded (]8;;file://artem/home/azureuser/.config/systemd/user/app5lab.service/home/azureuser/.config/systemd/user/app5lab.service]8;;; [0;1;32menabled[0m; preset: [0;1;32menabled[0m)
+     Active: inactive (dead) since Wed 2025-12-10 23:36:52 UTC; 2s ago
+   Duration: 1min 15.646s
+    Process: 2016 ExecStart=/home/azureuser/app5lab/venv/bin/gunicorn -w 2 -b 0.0.0.0:8080 my_project.app:app (code=exited, status=0/SUCCESS)
+   Main PID: 2016 (code=exited, status=0/SUCCESS)
+        CPU: 530ms
+
+Dec 10 23:35:37 artem gunicorn[2016]: [2025-12-10 23:35:37 +0000] [2016] [INFO] Using worker: sync
+Dec 10 23:35:37 artem gunicorn[2017]: [2025-12-10 23:35:37 +0000] [2017] [INFO] Booting worker with pid: 2017
+Dec 10 23:35:37 artem gunicorn[2018]: [2025-12-10 23:35:37 +0000] [2018] [INFO] Booting worker with pid: 2018
+Dec 10 23:36:52 artem gunicorn[2016]: [2025-12-10 23:36:52 +0000] [2016] [INFO] Handling signal: term
+Dec 10 23:36:52 artem systemd[973]: Stopping app5lab.service - app5lab (gunicorn)...
+Dec 10 23:36:52 artem gunicorn[2017]: [2025-12-10 23:36:52 +0000] [2017] [INFO] Worker exiting (pid: 2017)
+Dec 10 23:36:52 artem gunicorn[2018]: [2025-12-10 23:36:52 +0000] [2018] [INFO] Worker exiting (pid: 2018)
+Dec 10 23:36:52 artem gunicorn[2016]: [2025-12-10 23:36:52 +0000] [2016] [ERROR] Worker (pid:2017) was sent SIGTERM!
+Dec 10 23:36:52 artem gunicorn[2016]: [2025-12-10 23:36:52 +0000] [2016] [INFO] Shutting down: Master
+Dec 10 23:36:52 artem systemd[973]: Stopped app5lab.service - app5lab (gunicorn).

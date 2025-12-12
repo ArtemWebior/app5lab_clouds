@@ -2,7 +2,8 @@ import os
 from flask import Flask, request, jsonify
 from flask_mysqldb import MySQL
 from flasgger import Swagger
-
+#check git actions
+#check git actions
 try:
     from my_project.auth.route import user_bp, select_bp, api_bp, branch_bp
 except Exception:
@@ -11,11 +12,11 @@ except Exception:
 app = Flask(__name__)
 Swagger(app)
 
-# MySQL config 
+# MySQL config-
 app.config['MYSQL_HOST'] = os.getenv('MYSQL_HOST', 'localhost')
 app.config['MYSQL_USER'] = os.getenv('MYSQL_USER', 'root')
 app.config['MYSQL_PASSWORD'] = os.getenv('MYSQL_PASSWORD', 'root')
-app.config['MYSQL_DB'] = os.getenv('MYSQL_DB', 'appdb')   # <–– дефолт на appdb
+app.config['MYSQL_DB'] = os.getenv('MYSQL_DB', 'appdb')   
 app.config['MYSQL_PORT'] = int(os.getenv('MYSQL_PORT', 3306))
 app.config['MYSQL_SSL_DISABLED'] = True
 app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
